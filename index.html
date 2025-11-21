@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RefinePrompt - Outil d'Amélioration Itérative avec Gemini</title>
+    <!-- Import de Marked pour le rendu Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --border-color: #e5e7eb;
+            --branch-line: #cbd5e1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        /* Modal Styles */
+        #api-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal-content {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        input[type="text"], input[type="password"], textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-top: 0.5rem;
+            margin-bottom: 1rem;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        h1 { text-align: center; color: var(--primary); }
+
+        /* Central Input Area */
+        .prompt-box {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        #prompt-original {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        /* Tree / Mind Map Visualization */
+        #tree-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 2rem;
+            position: relative;
+        }
+
+        .tree-level {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2rem;
+            width: 100%;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        /* Connecting lines logic simplified */
+        .tree-level::before {
+            content: '';
+            position: absolute;
+            top: -1.5rem;
+            left: 50%;
+            width: 2px;
+            height: 1.5rem;
+            background-color: var(--branch-line);
+        }
+
+        .branch-node {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            width: 300px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .branch-node label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .branch-node textarea {
+            min-height: 60px;
+            font-size: 0.9rem;
+            margin-bottom: 0;
+        }
+
+        /* Controls Area */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        /* Final Compilation & Output */
+        .result-section {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            border-left: 5px solid var(--primary);
+            display: none; /* Hidden by default */
+        }
+        
+        .result-section.active {
+            display: block;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        pre {
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+        }
+
+        #response-output {
+            line-height: 1.8;
+        }
+
+        /* Loaders */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 10px;
+        }
+
+        .hidden { display: none; }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideUp { from { opacity: 0; margin-top: 20px; } to { opacity: 1; margin-top: 0; } }
+
+    </style>
+</head>
+<body>
+
+    <!-- API Key Modal -->
+    <div id="api-modal">
+        <div class="modal-content">
+            <h2>Bienvenue</h2>
+            <p>Pour commencer, veuillez entrer votre clé API Google Gemini.</p>
+            <input type="password" id="api-key-input" placeholder="Clé API Gemini (ex: AIzaSy...)" autocomplete="off">
+            <button id="save-api-key">Commencer</button>
+            <p style="font-size: 0.8rem; color: #666; margin-top: 1rem;">La clé est stockée uniquement dans le SessionStorage de votre navigateur.</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Prompt Improver <span style="font-weight:normal; font-size: 0.6em;">(Itératif)</span></h1>
+
+        <!-- Zone Originale -->
+        <div class="prompt-box">
+            <h3>Votre Prompt Initial</h3>
+            <textarea id="prompt-original" placeholder="Décrivez ce que vous voulez obtenir... (ex: Écris un article de blog sur le jardinage)"></textarea>
+            <div style="margin-top: 1rem;">
+                <button id="btn-analyze">Analyser le prompt <span class="loader hidden" id="loader-analyze"></span></button>
+            </div>
+        </div>
+
+        <!-- Arbre des questions -->
+        <div id="tree-container">
+            <!-- Les niveaux de branches seront injectés ici par JS -->
+        </div>
+
+        <!-- Zone de contrôle itératif -->
+        <div class="controls hidden" id="iteration-controls">
+            <button id="btn-refine">Affiner davantage (Nouvelles questions)</button>
+            <button id="btn-compile" style="background-color: #10b981;">Compiler le Prompt Final</button>
+        </div>
+
+        <!-- Zone Prompt Final Compiled -->
+        <div id="compiled-section" class="result-section">
+            <h3>Prompt Final Consolidé</h3>
+            <p>Voici le prompt optimisé incluant toutes vos clarifications. Vous pouvez le vérifier avant exécution.</p>
+            <pre id="final-prompt-display"></pre>
+            <div style="text-align: right; margin-top: 1rem;">
+                <button id="btn-execute">Exécuter le Prompt Final <span class="loader hidden" id="loader-execute"></span></button>
+            </div>
+        </div>
+
+        <!-- Zone Réponse Gemini -->
+        <div id="response-section" class="result-section">
+            <h3>Résultat de Gemini</h3>
+            <div id="response-output"></div>
+        </div>
+    </div>
+
+<script>
+    /**
+     * GESTION DE L'API KEY
+     */
+    const modal = document.getElementById('api-modal');
+    const apiKeyInput = document.getElementById('api-key-input');
+    const saveKeyBtn = document.getElementById('save-api-key');
+
+    function checkApiKey() {
+        const key = sessionStorage.getItem('gemini_api_key');
+        if (key) {
+            modal.style.display = 'none';
+        } else {
+            modal.style.display = 'flex';
+        }
+    }
+
+    saveKeyBtn.addEventListener('click', () => {
+        const key = apiKeyInput.value.trim();
+        if (key) {
+            sessionStorage.setItem('gemini_api_key', key);
+            checkApiKey();
+        } else {
+            alert("Veuillez entrer une clé API valide.");
+        }
+    });
+
+    checkApiKey();
+
+    /**
+     * LOGIQUE PRINCIPALE
+     */
+    const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+
+    // Elements DOM
+    const promptOriginal = document.getElementById('prompt-original');
+    const btnAnalyze = document.getElementById('btn-analyze');
+    const loaderAnalyze = document.getElementById('loader-analyze');
+    const treeContainer = document.getElementById('tree-container');
+    const iterationControls = document.getElementById('iteration-controls');
+    const btnRefine = document.getElementById('btn-refine');
+    const btnCompile = document.getElementById('btn-compile');
+    const compiledSection = document.getElementById('compiled-section');
+    const finalPromptDisplay = document.getElementById('final-prompt-display');
+    const btnExecute = document.getElementById('btn-execute');
+    const loaderExecute = document.getElementById('loader-execute');
+    const responseSection = document.getElementById('response-section');
+    const responseOutput = document.getElementById('response-output');
+
+    /**
+     * APPEL GENÉRIQUE API GEMINI
+     */
+    async function callGemini(promptText, isJsonMode = false) {
+        const apiKey = sessionStorage.getItem('gemini_api_key');
+        if (!apiKey) {
+            alert("Clé API manquante. Rechargez la page.");
+            return null;
+        }
+
+        const payload = {
+            contents: [{
+                parts: [{ text: promptText }]
+            }]
+        };
+
+        // Si on attend du JSON, on peut configurer le modèle ou forcer via le prompt system
+        if (isJsonMode) {
+            payload.generationConfig = {
+                responseMimeType: "application/json"
+            }
+        }
+
+        try {
+            const response = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            if (data.error) {
+                throw new Error(data.error.message);
+            }
+            return data.candidates[0].content.parts[0].text;
+        } catch (error) {
+            console.error("Erreur API:", error);
+            alert("Erreur lors de l'appel à Gemini: " + error.message);
+            return null;
+        }
+    }
+
+    /**
+     * APPEL 1 : ANALYSE DU PROMPT
+     */
+    async function analyzePrompt(isRefining = false) {
+        const originalText = promptOriginal.value;
+        if (!originalText) return alert("Veuillez entrer un prompt initial.");
+
+        // Récupération du contexte existant (si on raffine)
+        let context = "";
+        const existingInputs = document.querySelectorAll('.refinement-input');
+        if (existingInputs.length > 0) {
+            context = "\n\nVoici les clarifications déjà apportées par l'utilisateur :\n";
+            existingInputs.forEach(input => {
+                const question = input.previousElementSibling.innerText;
+                const answer = input.value;
+                if(answer.trim()) {
+                    context += `- Question: "${question}" => Réponse: "${answer}"\n`;
+                }
+            });
+            context += "\nEn prenant en compte ces nouvelles informations, identifie les points qui restent encore flous.";
+        }
+
+        const systemInstruction = `
+            Tu es un expert en Prompt Engineering. Ta tâche n'est PAS d'exécuter la demande suivante, mais de l'analyser pour la rendre parfaite.
+            
+            Demande utilisateur initiale : "${originalText}"
+            ${context}
+
+            Identifie les informations manquantes cruciales (Audience, Ton, Format spécifique, Contraintes de longueur, Objectif précis, etc.).
+            Génère une liste de 2 à 4 questions de clarification pertinentes que tu poserais à l'utilisateur.
+            
+            IMPORTANT: Retourne UNIQUEMENT un tableau JSON brut contenant des chaînes de caractères. Pas de markdown, pas de texte avant ou après.
+            Exemple de format attendu : ["Quel est le public cible ?", "Quel ton préférez-vous (formel, humoristique) ?"]
+        `;
+
+        // UI Loading
+        const loader = isRefining ? null : loaderAnalyze; 
+        if(loader) loader.classList.remove('hidden');
+        if(isRefining) btnRefine.innerText = "Analyse en cours...";
+
+        const result = await callGemini(systemInstruction, true); // true = JSON mode
+
+        if (loader) loader.classList.add('hidden');
+        if(isRefining) btnRefine.innerText = "Affiner davantage (Nouvelles questions)";
+
+        if (result) {
+            try {
+                // Nettoyage au cas où le modèle renvoie des backticks
+                let jsonStr = result.replace(/```json|```/g, '').trim();
+                const questions = JSON.parse(jsonStr);
+                
+                if (Array.isArray(questions) && questions.length > 0) {
+                    createBranches(questions);
+                    iterationControls.classList.remove('hidden');
+                } else {
+                    if(isRefining) alert("L'IA estime avoir suffisamment d'informations. Vous pouvez compiler.");
+                }
+            } catch (e) {
+                console.error("Erreur parsing JSON", e);
+                alert("Erreur lors de l'interprétation de la réponse de l'IA.");
+            }
+        }
+    }
+
+    /**
+     * RENDU VISUEL DES BRANCHES (ARBRE)
+     */
+    function createBranches(questions) {
+        const levelDiv = document.createElement('div');
+        levelDiv.className = 'tree-level';
+
+        questions.forEach(q => {
+            const node = document.createElement('div');
+            node.className = 'branch-node';
+            
+            const label = document.createElement('label');
+            label.innerText = q;
+            
+            const textarea = document.createElement('textarea');
+            textarea.className = 'refinement-input';
+            textarea.placeholder = "Votre réponse...";
+            
+            node.appendChild(label);
+            node.appendChild(textarea);
+            levelDiv.appendChild(node);
+        });
+
+        treeContainer.appendChild(levelDiv);
+        
+        // Scroll smooth vers les nouvelles questions
+        setTimeout(() => {
+            levelDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+    }
+
+    /**
+     * COMPILATION DU PROMPT FINAL
+     */
+    function compileFinalPrompt() {
+        let finalPrompt = `CONTEXTE INITIAL :\n${promptOriginal.value}\n\nDETAILS ET CLARIFICATIONS :\n`;
+        
+        const inputs = document.querySelectorAll('.refinement-input');
+        let hasDetails = false;
+
+        inputs.forEach(input => {
+            const val = input.value.trim();
+            if (val) {
+                const question = input.previousElementSibling.innerText;
+                finalPrompt += `- [Clarification sur "${question}"] : ${val}\n`;
+                hasDetails = true;
+            }
+        });
+
+        if (!hasDetails) {
+            finalPrompt += "(Aucune clarification supplémentaire fournie)";
+        }
+
+        finalPrompt += `\n\nINSTRUCTION :\nEn utilisant le contexte initial et les clarifications ci-dessus, exécute la tâche demandée avec la meilleure qualité possible.`;
+
+        finalPromptDisplay.textContent = finalPrompt;
+        compiledSection.classList.add('active');
+        compiledSection.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /**
+     * APPEL 2 : EXECUTION
+     */
+    async function executePrompt() {
+        const promptText = finalPromptDisplay.textContent;
+        loaderExecute.classList.remove('hidden');
+        btnExecute.disabled = true;
+        
+        // Reset output
+        responseSection.classList.remove('active');
+        responseOutput.innerHTML = "";
+
+        const result = await callGemini(promptText, false);
+
+        loaderExecute.classList.add('hidden');
+        btnExecute.disabled = false;
+
+        if (result) {
+            // Utilisation de Marked.js pour le rendu HTML
+            responseOutput.innerHTML = marked.parse(result);
+            responseSection.classList.add('active');
+            responseSection.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    // Event Listeners
+    btnAnalyze.addEventListener('click', () => {
+        treeContainer.innerHTML = ''; // Reset tree on new analysis
+        compiledSection.classList.remove('active');
+        responseSection.classList.remove('active');
+        iterationControls.classList.add('hidden');
+        analyzePrompt(false);
+    });
+
+    btnRefine.addEventListener('click', () => {
+        analyzePrompt(true);
+    });
+
+    btnCompile.addEventListener('click', compileFinalPrompt);
+
+    btnExecute.addEventListener('click', executePrompt);
+
+</script>
+</body>
+</html>
