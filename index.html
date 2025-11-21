@@ -1,117 +1,393 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RefinePrompt - Outil d'Amélioration Itérative avec Gemini</title>
+    <title>RefinePrompt AI - Studio de Création</title>
     <!-- Import de Marked pour le rendu Markdown -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
     <style>
         :root {
-            --primary: #4f46e5;
-            --primary-hover: #4338ca;
-            --bg-color: #f3f4f6;
-            --card-bg: #ffffff;
-            --text-color: #1f2937;
-            --border-color: #e5e7eb;
-            --branch-line: #cbd5e1;
+            /* Palette Premium Dark */
+            --bg-dark: #0f172a;
+            --bg-gradient: radial-gradient(circle at top right, #1e293b, #0f172a);
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.03);
+
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.4);
+            --accent: #8b5cf6;
+            --success: #10b981;
+
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 8px;
+
+            --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-dark);
+            background-image: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-main);
             margin: 0;
             padding: 0;
-            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
         }
 
-        /* Modal Styles */
-        #api-modal {
+        /* Background Ambient Glows */
+        .glow-bg {
             position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.7);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-            backdrop-filter: blur(5px);
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(0, 0, 0, 0) 70%);
+            border-radius: 50%;
+            top: -200px;
+            left: -200px;
+            z-index: -1;
+            pointer-events: none;
         }
-        
-        .modal-content {
-            background: var(--card-bg);
-            padding: 2rem;
-            border-radius: 12px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-            width: 90%;
-            max-width: 500px;
+
+        .glow-bg-2 {
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, rgba(0, 0, 0, 0) 70%);
+            border-radius: 50%;
+            bottom: -100px;
+            right: -100px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Typography */
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
             text-align: center;
+            margin-bottom: 0.5rem;
         }
 
-        input[type="text"], input[type="password"], textarea {
-            width: 100%;
-            padding: 0.75rem;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            margin-top: 0.5rem;
-            margin-bottom: 1rem;
-            font-family: inherit;
-            box-sizing: border-box;
+        .subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            margin-bottom: 3rem;
         }
 
-        button {
-            background-color: var(--primary);
-            color: white;
-            border: none;
-            padding: 0.75rem 1.5rem;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: background 0.3s;
-        }
-
-        button:hover {
-            background-color: var(--primary-hover);
-        }
-
-        button:disabled {
-            background-color: #9ca3af;
-            cursor: not-allowed;
-        }
-
-        /* Main Container */
+        /* Layout */
         .container {
             max-width: 1200px;
-            margin: 2rem auto;
-            padding: 0 1rem;
-        }
-
-        h1 { text-align: center; color: var(--primary); }
-
-        /* Central Input Area */
-        .prompt-box {
-            background: var(--card-bg);
+            margin: 0 auto;
             padding: 2rem;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-            margin-bottom: 2rem;
-            text-align: center;
             position: relative;
-            z-index: 10;
+            z-index: 1;
         }
 
-        #prompt-original {
-            min-height: 100px;
+        /* Glass Cards */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-glass);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-panel:hover {
+            box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Collapsible Section */
+        .collapsible-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+            margin-bottom: 1rem;
+        }
+
+        .collapsible-header h3 {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .collapsible-content {
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .collapsible-content.open {
+            display: block;
+        }
+
+        /* Configuration Grid */
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .config-section h4 {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Sliders */
+        .slider-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+        }
+
+        /* Selects */
+        select {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem;
+            color: var(--text-main);
+            font-family: inherit;
+            margin-bottom: 1rem;
+            cursor: pointer;
+        }
+
+        select:focus {
+            border-color: var(--primary);
+        }
+
+        select option {
+            background: var(--bg-dark);
+        }
+
+        /* Checkboxes */
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .custom-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: var(--radius-sm);
+            transition: background 0.2s;
+        }
+
+        .custom-checkbox:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .custom-checkbox input {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--text-muted);
+            border-radius: 4px;
+            background: transparent;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .custom-checkbox input:checked {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .custom-checkbox input:checked::after {
+            content: '✔';
+            position: absolute;
+            color: white;
+            font-size: 12px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* File Upload */
+        .file-upload-zone {
+            border: 2px dashed var(--glass-border);
+            border-radius: var(--radius-md);
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .file-upload-zone:hover,
+        .file-upload-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .file-info {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: var(--success);
+            display: none;
+        }
+
+        /* Prompt Input Area */
+        .prompt-area {
+            position: relative;
+        }
+
+        textarea {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1rem;
+            min-height: 150px;
             resize: vertical;
+            transition: border-color 0.3s, box-shadow 0.3s;
         }
 
-        /* Tree / Mind Map Visualization */
+        textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-glow);
+        }
+
+        textarea::placeholder {
+            color: rgba(148, 163, 184, 0.5);
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Tree Visualization */
         #tree-container {
             display: flex;
             flex-direction: column;
-            align-items: center;
+            gap: 2rem;
             margin-top: 2rem;
-            position: relative;
         }
 
         .tree-level {
@@ -119,417 +395,635 @@
             flex-wrap: wrap;
             justify-content: center;
             gap: 2rem;
-            width: 100%;
-            margin-bottom: 3rem;
-            position: relative;
-        }
-
-        /* Connecting lines logic simplified */
-        .tree-level::before {
-            content: '';
-            position: absolute;
-            top: -1.5rem;
-            left: 50%;
-            width: 2px;
-            height: 1.5rem;
-            background-color: var(--branch-line);
+            animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .branch-node {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 1rem;
-            width: 300px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            width: 350px;
             position: relative;
-            display: flex;
-            flex-direction: column;
-            animation: fadeIn 0.5s ease-out;
+            backdrop-filter: blur(8px);
+        }
+
+        .branch-node::before {
+            content: '';
+            position: absolute;
+            top: -2rem;
+            left: 50%;
+            width: 2px;
+            height: 2rem;
+            background: linear-gradient(to bottom, rgba(99, 102, 241, 0), rgba(99, 102, 241, 0.5));
+        }
+
+        .tree-level:first-child .branch-node::before {
+            display: none;
         }
 
         .branch-node label {
-            font-weight: 600;
-            font-size: 0.9rem;
-            color: var(--primary);
-            margin-bottom: 0.5rem;
             display: block;
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
         }
 
         .branch-node textarea {
-            min-height: 60px;
+            min-height: 80px;
             font-size: 0.9rem;
-            margin-bottom: 0;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.3);
         }
 
-        /* Controls Area */
-        .controls {
-            display: flex;
-            justify-content: center;
-            gap: 1rem;
-            margin: 2rem 0;
-            flex-wrap: wrap;
-        }
-
-        /* Final Compilation & Output */
+        /* Results */
         .result-section {
-            background: var(--card-bg);
-            padding: 2rem;
-            border-radius: 12px;
-            margin-bottom: 2rem;
-            border-left: 5px solid var(--primary);
-            display: none; /* Hidden by default */
+            border-left: 4px solid var(--success);
+            display: none;
         }
-        
+
         .result-section.active {
             display: block;
-            animation: slideUp 0.5s ease-out;
+            animation: slideUpFade 0.6s ease;
         }
 
         pre {
-            background: #f8fafc;
-            padding: 1rem;
-            border-radius: 6px;
-            white-space: pre-wrap;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1.5rem;
+            border-radius: var(--radius-sm);
             overflow-x: auto;
-            border: 1px solid var(--border-color);
+            border: 1px solid var(--glass-border);
+            color: #e2e8f0;
         }
 
-        #response-output {
-            line-height: 1.8;
+        /* Modal */
+        #api-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
         }
 
-        /* Loaders */
+        .modal-content {
+            background: var(--bg-dark);
+            border: 1px solid var(--glass-border);
+            padding: 3rem;
+            border-radius: var(--radius-lg);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Animations */
+        @keyframes slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
         .loader {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid var(--primary);
-            border-radius: 50%;
-            width: 20px;
-            height: 20px;
             animation: spin 1s linear infinite;
-            display: inline-block;
-            vertical-align: middle;
-            margin-left: 10px;
         }
 
-        .hidden { display: none; }
-
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes slideUp { from { opacity: 0; margin-top: 20px; } to { opacity: 1; margin-top: 0; } }
-
+        .hidden {
+            display: none !important;
+        }
     </style>
 </head>
+
 <body>
+
+    <div class="glow-bg"></div>
+    <div class="glow-bg-2"></div>
 
     <!-- API Key Modal -->
     <div id="api-modal">
         <div class="modal-content">
-            <h2>Bienvenue</h2>
-            <p>Pour commencer, veuillez entrer votre clé API Google Gemini.</p>
-            <input type="password" id="api-key-input" placeholder="Clé API Gemini (ex: AIzaSy...)" autocomplete="off">
-            <button id="save-api-key">Commencer</button>
-            <p style="font-size: 0.8rem; color: #666; margin-top: 1rem;">La clé est stockée uniquement dans le SessionStorage de votre navigateur.</p>
+            <i class="ph ph-key" style="font-size: 3rem; color: var(--primary); margin-bottom: 1rem;"></i>
+            <h2>Configuration Requise</h2>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">Veuillez entrer votre clé API Google Gemini pour
+                accéder au studio.</p>
+            <input type="password" id="api-key-input" placeholder="Clé API Gemini (ex: AIzaSy...)"
+                style="width: 100%; padding: 1rem; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: var(--radius-sm); color: white; margin-bottom: 1.5rem;">
+            <button id="save-api-key" class="btn" style="width: 100%; justify-content: center;">
+                Accéder au Studio <i class="ph ph-arrow-right"></i>
+            </button>
         </div>
     </div>
 
     <div class="container">
-        <h1>Prompt Improver <span style="font-weight:normal; font-size: 0.6em;">(Itératif)</span></h1>
+        <h1>RefinePrompt <span style="font-weight: 300; color: var(--primary);">AI</span></h1>
+        <p class="subtitle">Transformez vos idées brutes en prompts d'expert grâce à l'intelligence itérative.</p>
 
-        <!-- Zone Originale -->
-        <div class="prompt-box">
-            <h3>Votre Prompt Initial</h3>
-            <textarea id="prompt-original" placeholder="Décrivez ce que vous voulez obtenir... (ex: Écris un article de blog sur le jardinage)"></textarea>
-            <div style="margin-top: 1rem;">
-                <button id="btn-analyze">Analyser le prompt <span class="loader hidden" id="loader-analyze"></span></button>
+        <!-- Configuration Panel -->
+        <div class="glass-panel">
+            <div class="collapsible-header" id="toggle-config">
+                <h3><i class="ph ph-faders"></i> Paramètres Avancés & Vision</h3>
+                <i class="ph ph-caret-down" id="icon-config"></i>
+            </div>
+
+            <div class="collapsible-content" id="config-content">
+                <div class="config-grid">
+                    <!-- Vision Alignment -->
+                    <div class="config-section">
+                        <h4>Alignement</h4>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <span>Créativité</span>
+                                <span id="val-creativity">50%</span>
+                            </div>
+                            <input type="range" id="slider-creativity" min="0" max="100" value="50">
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <span>Ton</span>
+                                <span id="val-tone">Neutre</span>
+                            </div>
+                            <input type="range" id="slider-tone" min="0" max="100" value="50">
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <span>Longueur</span>
+                                <span id="val-length">Moyenne</span>
+                            </div>
+                            <input type="range" id="slider-length" min="0" max="100" value="50">
+                        </div>
+                    </div>
+
+                    <!-- Creative Options -->
+                    <div class="config-section">
+                        <h4>Style & Format</h4>
+
+                        <label
+                            style="display:block; margin-bottom:0.5rem; font-size:0.9rem; color:var(--text-muted);">Persona</label>
+                        <select id="sel-persona">
+                            <option value="Expert">Expert du domaine</option>
+                            <option value="Teacher">Pédagogue / Professeur</option>
+                            <option value="Critic">Critique Analytique</option>
+                            <option value="Creative">Écrivain Créatif</option>
+                            <option value="Coder">Développeur Senior</option>
+                            <option value="Marketing">Stratège Marketing</option>
+                        </select>
+
+                        <label
+                            style="display:block; margin-bottom:0.5rem; font-size:0.9rem; color:var(--text-muted);">Format
+                            de Sortie</label>
+                        <select id="sel-format">
+                            <option value="Markdown">Markdown Standard</option>
+                            <option value="JSON">Structure JSON</option>
+                            <option value="Table">Tableau Comparatif</option>
+                            <option value="List">Liste à Puces</option>
+                            <option value="StepByStep">Guide Étape par Étape</option>
+                        </select>
+
+                        <label
+                            style="display:block; margin-bottom:0.5rem; font-size:0.9rem; color:var(--text-muted);">Niveau
+                            de Langage</label>
+                        <select id="sel-level">
+                            <option value="Simple">Vulgarisé / Simple</option>
+                            <option value="Technical">Technique / Spécialisé</option>
+                            <option value="Academic">Académique / Soutenu</option>
+                        </select>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="config-section">
+                        <h4>Contraintes</h4>
+                        <div class="checkbox-group">
+                            <label class="custom-checkbox">
+                                <input type="checkbox" id="chk-code">
+                                <span>Code Snippets</span>
+                            </label>
+                            <label class="custom-checkbox">
+                                <input type="checkbox" id="chk-reasoning">
+                                <span>Raisonnement (CoT)</span>
+                            </label>
+                            <label class="custom-checkbox">
+                                <input type="checkbox" id="chk-examples">
+                                <span>Inclure Exemples</span>
+                            </label>
+                            <label class="custom-checkbox">
+                                <input type="checkbox" id="chk-sources">
+                                <span>Citer Sources</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- File Upload -->
+            <div class="file-upload-zone" id="drop-zone">
+                <input type="file" id="file-input" style="display: none;" accept="image/*,application/pdf">
+                <i class="ph ph-upload-simple"
+                    style="font-size: 2rem; color: var(--text-muted); margin-bottom: 0.5rem;"></i>
+                <p style="margin: 0; color: var(--text-muted);">Glissez un fichier ici ou cliquez pour ajouter
+                    (Image/PDF, max 4Mo)</p>
+                <div id="file-info" class="file-info"></div>
+            </div>
+
+            <!-- Main Input -->
+            <div class="prompt-area">
+                <h3 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="ph ph-lightning"></i> Votre Prompt Initial
+                </h3>
+                <textarea id="prompt-original"
+                    placeholder="Décrivez votre besoin ici... (ex: Génère une stratégie marketing pour une marque de café bio)"></textarea>
+
+                <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end;">
+                    <button id="btn-analyze" class="btn">
+                        <i class="ph ph-magic-wand"></i> Analyser & Optimiser
+                        <i class="ph ph-spinner loader hidden" id="loader-analyze"></i>
+                    </button>
+                </div>
             </div>
         </div>
 
-        <!-- Arbre des questions -->
-        <div id="tree-container">
-            <!-- Les niveaux de branches seront injectés ici par JS -->
+        <!-- Tree Visualization -->
+        <div id="tree-container"></div>
+
+        <!-- Iteration Controls -->
+        <div class="controls hidden" id="iteration-controls"
+            style="display: flex; justify-content: center; gap: 1rem; margin: 3rem 0;">
+            <button id="btn-refine" class="btn btn-secondary">
+                <i class="ph ph-plus-circle"></i> Affiner davantage
+            </button>
+            <button id="btn-compile" class="btn btn-success">
+                <i class="ph ph-check-circle"></i> Compiler le Prompt Final
+            </button>
         </div>
 
-        <!-- Zone de contrôle itératif -->
-        <div class="controls hidden" id="iteration-controls">
-            <button id="btn-refine">Affiner davantage (Nouvelles questions)</button>
-            <button id="btn-compile" style="background-color: #10b981;">Compiler le Prompt Final</button>
-        </div>
-
-        <!-- Zone Prompt Final Compiled -->
-        <div id="compiled-section" class="result-section">
-            <h3>Prompt Final Consolidé</h3>
-            <p>Voici le prompt optimisé incluant toutes vos clarifications. Vous pouvez le vérifier avant exécution.</p>
+        <!-- Compiled Result -->
+        <div id="compiled-section" class="glass-panel result-section">
+            <h3 style="color: var(--success); margin-bottom: 1rem;">
+                <i class="ph ph-file-text"></i> Prompt Final Consolidé
+            </h3>
+            <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Votre prompt a été enrichi avec vos
+                configurations et clarifications.</p>
             <pre id="final-prompt-display"></pre>
-            <div style="text-align: right; margin-top: 1rem;">
-                <button id="btn-execute">Exécuter le Prompt Final <span class="loader hidden" id="loader-execute"></span></button>
+            <div style="text-align: right; margin-top: 1.5rem;">
+                <button id="btn-execute" class="btn">
+                    <i class="ph ph-play"></i> Exécuter avec Gemini
+                    <i class="ph ph-spinner loader hidden" id="loader-execute"></i>
+                </button>
             </div>
         </div>
 
-        <!-- Zone Réponse Gemini -->
-        <div id="response-section" class="result-section">
-            <h3>Résultat de Gemini</h3>
-            <div id="response-output"></div>
+        <!-- Gemini Response -->
+        <div id="response-section" class="glass-panel result-section" style="border-left-color: var(--accent);">
+            <h3 style="color: var(--accent); margin-bottom: 1rem;">
+                <i class="ph ph-robot"></i> Résultat Gemini
+            </h3>
+            <div id="response-output" style="line-height: 1.8;"></div>
         </div>
+
     </div>
 
-<script>
-    /**
-     * GESTION DE L'API KEY
-     */
-    const modal = document.getElementById('api-modal');
-    const apiKeyInput = document.getElementById('api-key-input');
-    const saveKeyBtn = document.getElementById('save-api-key');
+    <script>
+        // --- UI Logic ---
 
-    function checkApiKey() {
-        const key = sessionStorage.getItem('gemini_api_key');
-        if (key) {
-            modal.style.display = 'none';
-        } else {
-            modal.style.display = 'flex';
+        // Collapsible
+        const toggleConfig = document.getElementById('toggle-config');
+        const configContent = document.getElementById('config-content');
+        const iconConfig = document.getElementById('icon-config');
+
+        toggleConfig.addEventListener('click', () => {
+            configContent.classList.toggle('open');
+            if (configContent.classList.contains('open')) {
+                iconConfig.classList.replace('ph-caret-down', 'ph-caret-up');
+            } else {
+                iconConfig.classList.replace('ph-caret-up', 'ph-caret-down');
+            }
+        });
+
+        // Sliders
+        const sliderTone = document.getElementById('slider-tone');
+        const valTone = document.getElementById('val-tone');
+        sliderTone.addEventListener('input', (e) => {
+            const v = e.target.value;
+            if (v < 30) valTone.innerText = "Formel";
+            else if (v > 70) valTone.innerText = "Décontracté";
+            else valTone.innerText = "Neutre";
+        });
+
+        const sliderLength = document.getElementById('slider-length');
+        const valLength = document.getElementById('val-length');
+        sliderLength.addEventListener('input', (e) => {
+            const v = e.target.value;
+            if (v < 30) valLength.innerText = "Concis";
+            else if (v > 70) valLength.innerText = "Détaillé";
+            else valLength.innerText = "Moyenne";
+        });
+
+        const sliderCreativity = document.getElementById('slider-creativity');
+        const valCreativity = document.getElementById('val-creativity');
+        sliderCreativity.addEventListener('input', (e) => {
+            valCreativity.innerText = e.target.value + "%";
+        });
+
+        // File Upload Logic
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileInfo = document.getElementById('file-info');
+        let uploadedFile = null;
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            handleFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+
+        function handleFile(file) {
+            if (!file) return;
+            if (file.size > 4 * 1024 * 1024) {
+                alert("Fichier trop volumineux (Max 4Mo)");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const base64 = e.target.result.split(',')[1];
+                uploadedFile = {
+                    inlineData: {
+                        data: base64,
+                        mimeType: file.type
+                    }
+                };
+                fileInfo.style.display = 'block';
+                fileInfo.innerHTML = `<i class="ph ph-file"></i> ${file.name} prêt à l'envoi`;
+            };
+            reader.readAsDataURL(file);
         }
-    }
 
-    saveKeyBtn.addEventListener('click', () => {
-        const key = apiKeyInput.value.trim();
-        if (key) {
-            sessionStorage.setItem('gemini_api_key', key);
-            checkApiKey();
-        } else {
-            alert("Veuillez entrer une clé API valide.");
+        // --- Core Logic ---
+
+        const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+
+        // Elements
+        const modal = document.getElementById('api-modal');
+        const apiKeyInput = document.getElementById('api-key-input');
+        const saveKeyBtn = document.getElementById('save-api-key');
+
+        const promptOriginal = document.getElementById('prompt-original');
+        const btnAnalyze = document.getElementById('btn-analyze');
+        const loaderAnalyze = document.getElementById('loader-analyze');
+        const treeContainer = document.getElementById('tree-container');
+        const iterationControls = document.getElementById('iteration-controls');
+        const btnRefine = document.getElementById('btn-refine');
+        const btnCompile = document.getElementById('btn-compile');
+        const compiledSection = document.getElementById('compiled-section');
+        const finalPromptDisplay = document.getElementById('final-prompt-display');
+        const btnExecute = document.getElementById('btn-execute');
+        const loaderExecute = document.getElementById('loader-execute');
+        const responseSection = document.getElementById('response-section');
+        const responseOutput = document.getElementById('response-output');
+
+        // API Key Management
+        function checkApiKey() {
+            const key = sessionStorage.getItem('gemini_api_key');
+            if (key) modal.style.display = 'none';
+            else modal.style.display = 'flex';
         }
-    });
+        saveKeyBtn.addEventListener('click', () => {
+            const key = apiKeyInput.value.trim();
+            if (key) {
+                sessionStorage.setItem('gemini_api_key', key);
+                checkApiKey();
+            } else alert("Veuillez entrer une clé API valide.");
+        });
+        checkApiKey();
 
-    checkApiKey();
+        // Gemini API Call
+        async function callGemini(promptText, isJsonMode = false, fileData = null) {
+            const apiKey = sessionStorage.getItem('gemini_api_key');
+            if (!apiKey) { alert("Clé API manquante."); return null; }
 
-    /**
-     * LOGIQUE PRINCIPALE
-     */
-    const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+            const parts = [{ text: promptText }];
+            if (fileData) parts.push(fileData);
 
-    // Elements DOM
-    const promptOriginal = document.getElementById('prompt-original');
-    const btnAnalyze = document.getElementById('btn-analyze');
-    const loaderAnalyze = document.getElementById('loader-analyze');
-    const treeContainer = document.getElementById('tree-container');
-    const iterationControls = document.getElementById('iteration-controls');
-    const btnRefine = document.getElementById('btn-refine');
-    const btnCompile = document.getElementById('btn-compile');
-    const compiledSection = document.getElementById('compiled-section');
-    const finalPromptDisplay = document.getElementById('final-prompt-display');
-    const btnExecute = document.getElementById('btn-execute');
-    const loaderExecute = document.getElementById('loader-execute');
-    const responseSection = document.getElementById('response-section');
-    const responseOutput = document.getElementById('response-output');
+            const payload = {
+                contents: [{ parts: parts }]
+            };
+            if (isJsonMode) payload.generationConfig = { responseMimeType: "application/json" };
 
-    /**
-     * APPEL GENÉRIQUE API GEMINI
-     */
-    async function callGemini(promptText, isJsonMode = false) {
-        const apiKey = sessionStorage.getItem('gemini_api_key');
-        if (!apiKey) {
-            alert("Clé API manquante. Rechargez la page.");
-            return null;
-        }
-
-        const payload = {
-            contents: [{
-                parts: [{ text: promptText }]
-            }]
-        };
-
-        // Si on attend du JSON, on peut configurer le modèle ou forcer via le prompt system
-        if (isJsonMode) {
-            payload.generationConfig = {
-                responseMimeType: "application/json"
+            try {
+                const response = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (data.error) throw new Error(data.error.message);
+                return data.candidates[0].content.parts[0].text;
+            } catch (error) {
+                console.error("API Error:", error);
+                alert("Erreur Gemini: " + error.message);
+                return null;
             }
         }
 
-        try {
-            const response = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
+        // Analysis
+        async function analyzePrompt(isRefining = false) {
+            const originalText = promptOriginal.value;
+            if (!originalText) return alert("Veuillez entrer un prompt initial.");
 
-            const data = await response.json();
-            if (data.error) {
-                throw new Error(data.error.message);
+            // Gather Config
+            const config = {
+                creativity: sliderCreativity.value,
+                tone: valTone.innerText,
+                length: valLength.innerText,
+                persona: document.getElementById('sel-persona').value,
+                format: document.getElementById('sel-format').value,
+                level: document.getElementById('sel-level').value,
+                options: []
+            };
+            if (document.getElementById('chk-code').checked) config.options.push("Inclure du code");
+            if (document.getElementById('chk-reasoning').checked) config.options.push("Expliquer le raisonnement");
+            if (document.getElementById('chk-examples').checked) config.options.push("Donner des exemples");
+            if (document.getElementById('chk-sources').checked) config.options.push("Citer les sources");
+
+            let context = "";
+            const existingInputs = document.querySelectorAll('.refinement-input');
+            if (existingInputs.length > 0) {
+                context = "\n\nCLARIFICATIONS PRECEDENTES :\n";
+                existingInputs.forEach(input => {
+                    const question = input.previousElementSibling.innerText;
+                    const answer = input.value;
+                    if (answer.trim()) context += `- Q: "${question}" => R: "${answer}"\n`;
+                });
             }
-            return data.candidates[0].content.parts[0].text;
-        } catch (error) {
-            console.error("Erreur API:", error);
-            alert("Erreur lors de l'appel à Gemini: " + error.message);
-            return null;
-        }
-    }
 
-    /**
-     * APPEL 1 : ANALYSE DU PROMPT
-     */
-    async function analyzePrompt(isRefining = false) {
-        const originalText = promptOriginal.value;
-        if (!originalText) return alert("Veuillez entrer un prompt initial.");
-
-        // Récupération du contexte existant (si on raffine)
-        let context = "";
-        const existingInputs = document.querySelectorAll('.refinement-input');
-        if (existingInputs.length > 0) {
-            context = "\n\nVoici les clarifications déjà apportées par l'utilisateur :\n";
-            existingInputs.forEach(input => {
-                const question = input.previousElementSibling.innerText;
-                const answer = input.value;
-                if(answer.trim()) {
-                    context += `- Question: "${question}" => Réponse: "${answer}"\n`;
-                }
-            });
-            context += "\nEn prenant en compte ces nouvelles informations, identifie les points qui restent encore flous.";
-        }
-
-        const systemInstruction = `
-            Tu es un expert en Prompt Engineering. Ta tâche n'est PAS d'exécuter la demande suivante, mais de l'analyser pour la rendre parfaite.
+            const systemInstruction = `
+            Tu es un expert en Prompt Engineering.
             
-            Demande utilisateur initiale : "${originalText}"
+            DEMANDE UTILISATEUR : "${originalText}"
+            
+            PREFERENCES UTILISATEUR :
+            - Créativité : ${config.creativity}%
+            - Ton : ${config.tone}
+            - Longueur : ${config.length}
+            - Persona : ${config.persona}
+            - Format : ${config.format}
+            - Niveau : ${config.level}
+            - Options : ${config.options.join(', ')}
+            
             ${context}
+            ${uploadedFile ? "(Un fichier a été joint pour le contexte)" : ""}
 
-            Identifie les informations manquantes cruciales (Audience, Ton, Format spécifique, Contraintes de longueur, Objectif précis, etc.).
-            Génère une liste de 2 à 4 questions de clarification pertinentes que tu poserais à l'utilisateur.
+            TACHE :
+            Analyse la demande et les préférences. Identifie les zones d'ombre.
+            Génère 2 à 3 questions pertinentes pour affiner le prompt et l'aligner parfaitement avec les préférences.
             
-            IMPORTANT: Retourne UNIQUEMENT un tableau JSON brut contenant des chaînes de caractères. Pas de markdown, pas de texte avant ou après.
-            Exemple de format attendu : ["Quel est le public cible ?", "Quel ton préférez-vous (formel, humoristique) ?"]
+            FORMAT DE REPONSE :
+            Tableau JSON de chaînes de caractères uniquement. Exemple : ["Question 1 ?", "Question 2 ?"]
         `;
 
-        // UI Loading
-        const loader = isRefining ? null : loaderAnalyze; 
-        if(loader) loader.classList.remove('hidden');
-        if(isRefining) btnRefine.innerText = "Analyse en cours...";
+            const loader = isRefining ? null : loaderAnalyze;
+            if (loader) loader.classList.remove('hidden');
+            if (isRefining) btnRefine.innerText = "Analyse...";
 
-        const result = await callGemini(systemInstruction, true); // true = JSON mode
+            // Pass file only if it exists and we are analyzing (optional, but good for context)
+            const result = await callGemini(systemInstruction, true, uploadedFile);
 
-        if (loader) loader.classList.add('hidden');
-        if(isRefining) btnRefine.innerText = "Affiner davantage (Nouvelles questions)";
+            if (loader) loader.classList.add('hidden');
+            if (isRefining) btnRefine.innerHTML = '<i class="ph ph-plus-circle"></i> Affiner davantage';
 
-        if (result) {
-            try {
-                // Nettoyage au cas où le modèle renvoie des backticks
-                let jsonStr = result.replace(/```json|```/g, '').trim();
-                const questions = JSON.parse(jsonStr);
-                
-                if (Array.isArray(questions) && questions.length > 0) {
-                    createBranches(questions);
-                    iterationControls.classList.remove('hidden');
-                } else {
-                    if(isRefining) alert("L'IA estime avoir suffisamment d'informations. Vous pouvez compiler.");
-                }
-            } catch (e) {
-                console.error("Erreur parsing JSON", e);
-                alert("Erreur lors de l'interprétation de la réponse de l'IA.");
+            if (result) {
+                try {
+                    let jsonStr = result.replace(/```json|```/g, '').trim();
+                    const questions = JSON.parse(jsonStr);
+                    if (Array.isArray(questions) && questions.length > 0) {
+                        createBranches(questions);
+                        iterationControls.classList.remove('hidden');
+                        iterationControls.style.display = 'flex';
+                    } else {
+                        if (isRefining) alert("L'IA a assez d'infos. Vous pouvez compiler.");
+                    }
+                } catch (e) { console.error(e); alert("Erreur lecture réponse IA."); }
             }
         }
-    }
 
-    /**
-     * RENDU VISUEL DES BRANCHES (ARBRE)
-     */
-    function createBranches(questions) {
-        const levelDiv = document.createElement('div');
-        levelDiv.className = 'tree-level';
+        function createBranches(questions) {
+            const levelDiv = document.createElement('div');
+            levelDiv.className = 'tree-level';
+            questions.forEach(q => {
+                const node = document.createElement('div');
+                node.className = 'branch-node';
+                node.innerHTML = `<label>${q}</label><textarea class="refinement-input" placeholder="Votre réponse..."></textarea>`;
+                levelDiv.appendChild(node);
+            });
+            treeContainer.appendChild(levelDiv);
+            setTimeout(() => levelDiv.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+        }
 
-        questions.forEach(q => {
-            const node = document.createElement('div');
-            node.className = 'branch-node';
-            
-            const label = document.createElement('label');
-            label.innerText = q;
-            
-            const textarea = document.createElement('textarea');
-            textarea.className = 'refinement-input';
-            textarea.placeholder = "Votre réponse...";
-            
-            node.appendChild(label);
-            node.appendChild(textarea);
-            levelDiv.appendChild(node);
-        });
+        function compileFinalPrompt() {
+            // Gather Config again
+            const config = {
+                tone: valTone.innerText,
+                length: valLength.innerText,
+                persona: document.getElementById('sel-persona').options[document.getElementById('sel-persona').selectedIndex].text,
+                format: document.getElementById('sel-format').options[document.getElementById('sel-format').selectedIndex].text,
+                level: document.getElementById('sel-level').options[document.getElementById('sel-level').selectedIndex].text,
+                options: []
+            };
+            if (document.getElementById('chk-code').checked) config.options.push("Inclure des snippets de code");
+            if (document.getElementById('chk-reasoning').checked) config.options.push("Détailler le raisonnement étape par étape");
+            if (document.getElementById('chk-examples').checked) config.options.push("Fournir des exemples concrets");
+            if (document.getElementById('chk-sources').checked) config.options.push("Citer les sources");
 
-        treeContainer.appendChild(levelDiv);
-        
-        // Scroll smooth vers les nouvelles questions
-        setTimeout(() => {
-            levelDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 100);
-    }
+            let finalPrompt = `CONTEXTE & OBJECTIF :\n${promptOriginal.value}\n\n`;
 
-    /**
-     * COMPILATION DU PROMPT FINAL
-     */
-    function compileFinalPrompt() {
-        let finalPrompt = `CONTEXTE INITIAL :\n${promptOriginal.value}\n\nDETAILS ET CLARIFICATIONS :\n`;
-        
-        const inputs = document.querySelectorAll('.refinement-input');
-        let hasDetails = false;
+            finalPrompt += `PARAMETRES DE STYLE :\n`;
+            finalPrompt += `- Persona : ${config.persona}\n`;
+            finalPrompt += `- Ton : ${config.tone}\n`;
+            finalPrompt += `- Format de sortie : ${config.format}\n`;
+            finalPrompt += `- Niveau de langage : ${config.level}\n`;
+            finalPrompt += `- Longueur cible : ${config.length}\n`;
+            if (config.options.length) finalPrompt += `- Contraintes : ${config.options.join(', ')}\n`;
 
-        inputs.forEach(input => {
-            const val = input.value.trim();
-            if (val) {
-                const question = input.previousElementSibling.innerText;
-                finalPrompt += `- [Clarification sur "${question}"] : ${val}\n`;
-                hasDetails = true;
+            finalPrompt += `\nDETAILS & CLARIFICATIONS :\n`;
+            const inputs = document.querySelectorAll('.refinement-input');
+            inputs.forEach(input => {
+                const val = input.value.trim();
+                if (val) finalPrompt += `- ${input.previousElementSibling.innerText} : ${val}\n`;
+            });
+
+            if (uploadedFile) finalPrompt += `\n(Fichier joint à prendre en compte)\n`;
+
+            finalPrompt += `\nINSTRUCTION FINALE :\nAgis en tant qu'expert. Exécute la tâche en respectant scrupuleusement le ton, le format et les clarifications ci-dessus.`;
+
+            finalPromptDisplay.textContent = finalPrompt;
+            compiledSection.classList.add('active');
+            compiledSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function executePrompt() {
+            const promptText = finalPromptDisplay.textContent;
+            loaderExecute.classList.remove('hidden');
+            btnExecute.disabled = true;
+            responseSection.classList.remove('active');
+            responseOutput.innerHTML = "";
+
+            const result = await callGemini(promptText, false, uploadedFile);
+
+            loaderExecute.classList.add('hidden');
+            btnExecute.disabled = false;
+
+            if (result) {
+                responseOutput.innerHTML = marked.parse(result);
+                responseSection.classList.add('active');
+                responseSection.scrollIntoView({ behavior: 'smooth' });
             }
+        }
+
+        btnAnalyze.addEventListener('click', () => {
+            treeContainer.innerHTML = '';
+            compiledSection.classList.remove('active');
+            responseSection.classList.remove('active');
+            iterationControls.classList.add('hidden');
+            analyzePrompt(false);
         });
+        btnRefine.addEventListener('click', () => analyzePrompt(true));
+        btnCompile.addEventListener('click', compileFinalPrompt);
+        btnExecute.addEventListener('click', executePrompt);
 
-        if (!hasDetails) {
-            finalPrompt += "(Aucune clarification supplémentaire fournie)";
-        }
-
-        finalPrompt += `\n\nINSTRUCTION :\nEn utilisant le contexte initial et les clarifications ci-dessus, exécute la tâche demandée avec la meilleure qualité possible.`;
-
-        finalPromptDisplay.textContent = finalPrompt;
-        compiledSection.classList.add('active');
-        compiledSection.scrollIntoView({ behavior: 'smooth' });
-    }
-
-    /**
-     * APPEL 2 : EXECUTION
-     */
-    async function executePrompt() {
-        const promptText = finalPromptDisplay.textContent;
-        loaderExecute.classList.remove('hidden');
-        btnExecute.disabled = true;
-        
-        // Reset output
-        responseSection.classList.remove('active');
-        responseOutput.innerHTML = "";
-
-        const result = await callGemini(promptText, false);
-
-        loaderExecute.classList.add('hidden');
-        btnExecute.disabled = false;
-
-        if (result) {
-            // Utilisation de Marked.js pour le rendu HTML
-            responseOutput.innerHTML = marked.parse(result);
-            responseSection.classList.add('active');
-            responseSection.scrollIntoView({ behavior: 'smooth' });
-        }
-    }
-
-    // Event Listeners
-    btnAnalyze.addEventListener('click', () => {
-        treeContainer.innerHTML = ''; // Reset tree on new analysis
-        compiledSection.classList.remove('active');
-        responseSection.classList.remove('active');
-        iterationControls.classList.add('hidden');
-        analyzePrompt(false);
-    });
-
-    btnRefine.addEventListener('click', () => {
-        analyzePrompt(true);
-    });
-
-    btnCompile.addEventListener('click', compileFinalPrompt);
-
-    btnExecute.addEventListener('click', executePrompt);
-
-</script>
+    </script>
 </body>
+
 </html>
